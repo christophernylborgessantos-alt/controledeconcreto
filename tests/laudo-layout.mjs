@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {extrairPagina} from '../src/lib/laudoLayout.js';
+import {realcarTextoColorido} from '../src/lib/laudoImagem.js';
 
-function laudo(idades, unidade = 'MPa', segundaLeitura) {
+function laudo(idades, unidade = 'MPa', segundaLeitura, vermelho = false) {
   const width = 1850;
   const height = 1060;
   const data = new Uint8ClampedArray(width * height * 4).fill(255);
@@ -26,7 +27,15 @@ function laudo(idades, unidade = 'MPa', segundaLeitura) {
     vertical(mpa,315,350);
     rotulos.set(`${x + 4}:254`,`${idade} dias`);
     rotulos.set(`${mpa + 4}:319`, idade === 7 ? unidade : 'MPa');
-    if (idade === 7) vertical(mpa + 12,359,368);
+    if (idade === 7) {
+      vertical(mpa + 12,359,368);
+      if (vermelho) for (let y = 359; y <= 368; y++) {
+        const indice = (y * width + mpa + 12) * 4;
+        data[indice] = 255;
+        data[indice + 1] = 0;
+        data[indice + 2] = 0;
+      }
+    }
   }
   const pagina = {width,height,getContext:() => ({getImageData:() => ({data})})};
   const criarCanvas = (width,height) => {
@@ -69,4 +78,11 @@ assert.deepEqual((await laudo([3,7,28,63],'MPa','44.57'))[0].resultados,[44.57,n
 const ambiguo = (await laudo([3,7,28,63],'MPa','4457'))[0];
 assert.equal(ambiguo.resultados[0],null);
 assert.deepEqual(ambiguo.erros,['7 dias, R1 ilegível']);
+assert.deepEqual((await laudo([7,28,63],'MPa',undefined,true))[0].resultados,[40.63,null,null,null,null,null]);
+const cores = new Uint8ClampedArray([255,0,0,255,0,0,0,255,255,255,255,255]);
+let gravado;
+realcarTextoColorido({width:3,height:1,getContext:() => ({
+  getImageData:() => ({data:cores}),putImageData:imagem => { gravado = imagem.data; }
+})});
+assert.deepEqual([...gravado],[0,0,0,255,0,0,0,255,255,255,255,255]);
 console.log('Laudos: colunas de MPa identificadas com e sem a idade de 3 dias.');

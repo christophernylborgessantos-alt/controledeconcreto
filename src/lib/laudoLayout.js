@@ -8,7 +8,10 @@ export async function extrairPagina(pagina, numero, criarCanvas, reconhecer) {
   const contexto = pagina.getContext('2d');
   const altura = Math.min(pagina.height, px(1060));
   const {data} = contexto.getImageData(0, 0, pagina.width, altura);
-  const escuro = (x, y) => data[(y * pagina.width + x) * 4] < 135;
+  const escuro = (x, y) => {
+    const indice = (y * pagina.width + x) * 4;
+    return Math.min(data[indice], data[indice + 1], data[indice + 2]) < 135;
+  };
   const linhas = [];
   for (let y = px(190); y < altura; y++) {
     let pontos = 0;

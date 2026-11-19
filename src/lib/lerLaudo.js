@@ -5,6 +5,7 @@ import ocrWorker from 'tesseract.js/dist/worker.min.js?url';
 import ocrCore from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url';
 import idioma from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url';
 import {extrairPagina} from './laudoLayout.js';
+import {realcarTextoColorido} from './laudoImagem.js';
 
 function criarCanvas(width, height) {
   return Object.assign(document.createElement('canvas'), {width, height});
@@ -37,6 +38,7 @@ export async function lerLaudo(arquivo, progresso) {
       clearTimeout(prazo);
     }
     async function reconhecer(canvas, numerico, isolado = false) {
+      if (numerico) realcarTextoColorido(canvas);
       await worker.setParameters({
         tessedit_pageseg_mode:isolado ? PSM.SINGLE_LINE : numerico ? PSM.SPARSE_TEXT : PSM.SINGLE_BLOCK,
         tessedit_char_whitelist:numerico ? '0123456789,.' : ''
