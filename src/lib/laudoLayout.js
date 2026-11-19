@@ -124,7 +124,7 @@ export async function extrairPagina(pagina, numero, criarCanvas, reconhecer) {
         const dx = coluna * passoX + px(25);
         const dy = linha * passoY + Math.floor((passoY - h) / 2);
         recortar(destino, x, y, w, h, dx, dy);
-        celulas.set(`${linha}:${coluna}`, {nota, coluna, amostra, palavras:[]});
+        celulas.set(`${linha}:${coluna}`, {nota, coluna, amostra, x, y, w, h, palavras:[]});
       }
     }
   }
@@ -141,9 +141,21 @@ export async function extrairPagina(pagina, numero, criarCanvas, reconhecer) {
       }
     }
   }
-  for (const {nota, coluna, amostra, palavras} of celulas.values()) {
-    const valor = palavras.map(p => p.text).join('').trim();
-    const valido = palavras.length > 0 && palavras.every(p => p.confidence >= 55);
+  for (const {nota, coluna, amostra, x, y, w, h, palavras} of celulas.values()) {
+    let valor = palavras.map(p => p.text).join('').trim();
+    let valido = palavras.length > 0 && palavras.every(p => p.confidence >= 55);
+    if (coluna > 0 && (!valido || !/^\d{1,3}[.,]\d{2}$/.test(valor))) {
+      const margem = px(12);
+      const isolada = criarCanvas(w * 3 + margem * 2, h * 3 + margem * 2);
+      const ctx = isolada.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, isolada.width, isolada.height);
+      ctx.drawImage(pagina, x, y, w, h, margem, margem, w * 3, h * 3);
+      const segunda = await reconhecer(isolada, true, true);
+      const novas = (segunda.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words)));
+      valor = novas.map(p => p.text).join('').trim();
+      valido = novas.length > 0 && novas.every(p => p.confidence >= 55);
+    }
     if (coluna === 0 && valido && /^\d{1,20}$/.test(valor)) nota.numero = valor;
     else if (coluna > 0 && valido && /^\d{1,3}[.,]\d{2}$/.test(valor)) {
       nota.resultados[(coluna - 1) * 2 + amostra] = Number(valor.replace(',', '.'));

@@ -36,9 +36,9 @@ export async function lerLaudo(arquivo, progresso) {
     } finally {
       clearTimeout(prazo);
     }
-    async function reconhecer(canvas, numerico) {
+    async function reconhecer(canvas, numerico, isolado = false) {
       await worker.setParameters({
-        tessedit_pageseg_mode:numerico ? PSM.SPARSE_TEXT : PSM.SINGLE_BLOCK,
+        tessedit_pageseg_mode:isolado ? PSM.SINGLE_LINE : numerico ? PSM.SPARSE_TEXT : PSM.SINGLE_BLOCK,
         tessedit_char_whitelist:numerico ? '0123456789,.' : ''
       });
       return (await worker.recognize(canvas, {}, {blocks:numerico, text:true})).data;

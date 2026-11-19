@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {extrairPagina} from '../src/lib/laudoLayout.js';
 
-function laudo(idades, unidade = 'MPa') {
+function laudo(idades, unidade = 'MPa', segundaLeitura) {
   const width = 1850;
   const height = 1060;
   const data = new Uint8ClampedArray(width * height * 4).fill(255);
@@ -36,17 +36,23 @@ function laudo(idades, unidade = 'MPa') {
       drawImage(_pagina,x,y) { recortes.push([x,y]); }
     })};
   };
-  const reconhecer = async (canvas,numerico) => {
+  const reconhecer = async (canvas,numerico,isolado) => {
     if (!numerico) {
       const [x,y] = canvas.recortes[0];
       return {text:rotulos.get(`${x}:${y}`) ?? (y === 36 ? 'FOR 017 02' : '')};
+    }
+    if (isolado) {
+      assert.equal(canvas.recortes.length,1);
+      return {blocks:[{paragraphs:[{lines:[{words:[
+        {text:segundaLeitura,confidence:99}
+      ]}]}]}]};
     }
     const [nf,resultado] = canvas.recortes;
     assert.equal(nf[0],103);
     assert.equal(resultado[0],inicio + idades.indexOf(7) * passo + Math.round(passo * 0.57) + 4);
     const words = [
       {text:'001', confidence:99, bbox:{x0:27,x1:58,y0:20,y1:32}},
-      {text:'40.63', confidence:99, bbox:{x0:187,x1:225,y0:20,y1:32}}
+      {text:segundaLeitura ? '4457' : '40.63', confidence:99, bbox:{x0:187,x1:225,y0:20,y1:32}}
     ];
     return {blocks:[{paragraphs:[{lines:[{words}]}]}]};
   };
@@ -59,4 +65,8 @@ for (const idades of [[7,28,63],[3,7,28,63]]) {
   ]);
 }
 await assert.rejects(laudo([7,28,63],'Carga (ton)'),/identificar as colunas de MPa/);
+assert.deepEqual((await laudo([3,7,28,63],'MPa','44.57'))[0].resultados,[44.57,null,null,null,null,null]);
+const ambiguo = (await laudo([3,7,28,63],'MPa','4457'))[0];
+assert.equal(ambiguo.resultados[0],null);
+assert.deepEqual(ambiguo.erros,['7 dias, R1 ilegível']);
 console.log('Laudos: colunas de MPa identificadas com e sem a idade de 3 dias.');
