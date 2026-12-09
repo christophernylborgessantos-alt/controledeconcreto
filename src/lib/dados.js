@@ -3,6 +3,7 @@ export {definirSenhaNoAcesso} from './supabase.js';
 import {idades,validarNota,esperadoFck} from './regras.js';
 
 function erroBanco(error) {
+  if (error.code==='55000') return 'Este local possui notas ou mapas vinculados. Corrija o local desses registros antes de excluí-lo.';
   if (error.code==='40001') return 'Este registro foi alterado por outra pessoa. Recarregue antes de continuar.';
   if (error.code==='23505') return 'Já existe um registro com esses dados nesta obra.';
   if (error.code==='42501') return 'Seu perfil não possui autorização para esta operação.';
@@ -47,6 +48,10 @@ export function criarDados(cliente) {
   const gestao=body=>chamarFuncao('usuarios',body,'Não foi possível concluir a gestão de usuários. Entre novamente ou tente recarregar.');
   const drive=body=>chamarFuncao('relatorios-drive',body,'Não foi possível consultar os laudos do Drive. Confira a configuração da obra e tente novamente.');
   return {
+    async excluirLocal(local){
+      if(!local?.id||!local.obra_id||!local.nome)throw Error('Selecione o local a excluir.');
+      return conferir(conectar().rpc('excluir_local',{p_id:local.id,p_obra:local.obra_id,p_nome:local.nome}));
+    },
     listarRelatoriosDrive:obra=>drive({acao:'listar',obra}),
     baixarRelatorioDrive:(obra,id)=>drive({acao:'baixar',obra,id}),
     obterUltimoUploadLaudo:obra=>conferir(conectar().from('ultimo_upload_laudo').select('arquivo,origem,confirmado_em,notas_atualizadas').eq('obra_id',obra).maybeSingle()),
@@ -153,4 +158,4 @@ export function criarDados(cliente) {
     }
   };
 }
-export const {obterUltimoUploadLaudo,importarLaudo,listarRelatoriosDrive,baixarRelatorioDrive,importarEnsaios,listarObrasUsuarios,listarObrasUsuario,liberarObrasUsuario,excluirUsuario,importarNotas,listarMapas,obterMapa,salvarMapa,excluirMapa,entrar,sair,definirSenha,recuperarSenha,sessaoAtual,observarSessao,perfil,carregar,salvarNota,salvarEnsaios,excluirNota,excluirObra,salvarTeorico,salvarObra,salvarLocal,listarUsuarios,convidarUsuario,alterarUsuario,gerarLinkAcesso}=criarDados(supabase);
+export const {excluirLocal,obterUltimoUploadLaudo,importarLaudo,listarRelatoriosDrive,baixarRelatorioDrive,importarEnsaios,listarObrasUsuarios,listarObrasUsuario,liberarObrasUsuario,excluirUsuario,importarNotas,listarMapas,obterMapa,salvarMapa,excluirMapa,entrar,sair,definirSenha,recuperarSenha,sessaoAtual,observarSessao,perfil,carregar,salvarNota,salvarEnsaios,excluirNota,excluirObra,salvarTeorico,salvarObra,salvarLocal,listarUsuarios,convidarUsuario,alterarUsuario,gerarLinkAcesso}=criarDados(supabase);
